@@ -50,6 +50,8 @@ textarea{min-height:70px;resize:vertical}
 .ch{display:flex;gap:6px;flex-wrap:wrap}
 .op{border:1.5px solid var(--c2);background:#fff;color:var(--c);border-radius:999px;padding:6px 12px;font:600 13px var(--font);cursor:pointer}
 .op[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}
+.op.mas{border-style:dashed;background:var(--c3);font-weight:600}
+.det{display:grid;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--c2);color:var(--c);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .chip.area{background:#fff;border:1px solid var(--line);color:var(--fg)}
 .chip.area::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--dot,var(--c))}
@@ -139,14 +141,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--c);font-size:13.5px}
 <body>
 <div class="app">
   <a class="yp-casita" href="./">⌂ Inicio</a>
-  <h1>Tareas</h1>
+  <h1 id="titulo">Tareas</h1>
+  <button class="link" type="button" id="aPend" hidden>← Ir a los pendientes</button>
   <div class="tabs" id="vistas" role="group" aria-label="Vista">
     <button class="tab" type="button" data-v="hoy">Hoy</button>
-    <button class="tab" type="button" data-v="semana">Semana</button>
+    <button class="tab" type="button" data-v="todas">Todas</button>
     <button class="tab" type="button" data-v="tablero">Tablero</button>
     <button class="tab" type="button" data-v="proyectos">Proyectos</button>
     <button class="tab" type="button" data-v="ideas">💡 Ideas</button>
-    <button class="tab" type="button" data-v="junta" data-ver="dueno">Junta</button>
   </div>
   <div class="filtros" id="filtros">
     <select id="fDe" aria-label="De quién"></select>
@@ -167,31 +169,25 @@ details summary{cursor:pointer;font-weight:700;color:var(--c);font-size:13.5px}
     <div class="l"><span>¿Cuándo?</span><div class="ch" id="tFechaCh"></div><input type="date" id="tFecha" aria-label="Fecha"></div>
     <div class="l"><span>¿Quién?</span><div class="ch" id="tQuienCh"></div></div>
     <div class="l"><span>Área</span><div class="ch" id="tAreaCh"></div></div>
-    <button class="link" type="button" id="tMasBtn" aria-expanded="false">Más detalles ▾</button>
-    <div id="tMas" class="app" style="width:100%;gap:12px" hidden>
-      <div class="dos">
-        <label class="l" for="tEntrega">Entrega <span class="opc">(la obligatoria)</span><input type="date" id="tEntrega"></label>
-        <label class="l" for="tMin">Minutos<input type="number" id="tMin" min="0" step="5" inputmode="numeric" placeholder="Ej. 45"></label>
-      </div>
-      <div class="l"><span>Hora</span><div class="ch" id="tBloqueCh"></div><input type="time" id="tHora" aria-label="Hora exacta"></div>
-      <div class="dos">
-        <label class="l" for="tSub">Subárea<select id="tSub"></select></label>
-        <label class="l" for="tRepite">Se repite<select id="tRepite"></select></label>
-      </div>
-      <div class="l"><span>Prioridad</span><div class="ch" id="tPrioCh"></div></div>
-      <div class="dos">
-        <label class="l" for="tPry">Proyecto<select id="tPry"></select></label>
-        <label class="l" for="tDep">Va después de<select id="tDep"></select></label>
-      </div>
-      <div class="l"><span>Ligar con <span class="opc">(opcional)</span></span>
-        <div class="dos"><select id="tLigTipo" aria-label="Qué ligar"></select><input id="tLigId" placeholder="ID (ej. PED-0002)" aria-label="ID que se liga"></div>
-        <div id="tLigRes" class="app" style="width:100%;gap:6px"></div>
-      </div>
-      <label class="l" for="tLiga">Liga <span class="opc">(opcional)</span><input id="tLiga" type="url" inputmode="url" placeholder="https://drive.google.com/…"></label>
-      <div class="l" id="tFotoCaja"><span>Fotos <span class="opc">(opcional)</span></span><input id="tFoto" type="file" accept="image/*" aria-label="Fotos"></div>
-      <label class="l" for="tNotas">Notas<textarea id="tNotas" maxlength="2000" placeholder="Lo que haga falta saber…"></textarea></label>
-      <div class="ch"><button class="op" type="button" id="tPar" aria-pressed="false">A la par (no cuenta como encimada)</button><button class="op" type="button" id="tProx" aria-pressed="false">Tiene próximo paso</button></div>
-    </div>
+    <!-- Opción A (Luis, 30/11): cada detalle sale solo si tocas su botón; al editar, salen los que ya tienen algo -->
+    <div class="det" data-det="entrega" hidden><label class="l" for="tEntrega">Entrega <span class="opc">(la fecha obligatoria)</span><input type="date" id="tEntrega"></label></div>
+    <div class="det" data-det="prioridad" hidden><div class="l"><span>Prioridad</span><div class="ch" id="tPrioCh"></div></div></div>
+    <div class="det" data-det="proyecto" hidden><div class="dos">
+      <label class="l" for="tPry">Proyecto<select id="tPry"></select></label>
+      <label class="l" for="tDep">Va después de<select id="tDep"></select></label></div></div>
+    <div class="det" data-det="notas" hidden><label class="l" for="tNotas">Notas<textarea id="tNotas" maxlength="2000" placeholder="Lo que haga falta saber…"></textarea></label></div>
+    <div class="det" data-det="hora" hidden><div class="l"><span>Hora</span><div class="ch" id="tBloqueCh"></div><input type="time" id="tHora" aria-label="Hora exacta"></div></div>
+    <div class="det" data-det="repite" hidden><label class="l" for="tRepite">Se repite<select id="tRepite"></select></label></div>
+    <div class="det" data-det="foto" hidden><div class="l" id="tFotoCaja"><span>Fotos</span><input id="tFoto" type="file" accept="image/*" aria-label="Fotos"></div></div>
+    <div class="det" data-det="liga" hidden><label class="l" for="tLiga">Liga<input id="tLiga" type="url" inputmode="url" placeholder="https://drive.google.com/…"></label></div>
+    <div class="det" data-det="ligar" hidden><div class="l"><span>Ligar con</span>
+      <div class="dos"><select id="tLigTipo" aria-label="Qué ligar"></select><input id="tLigId" placeholder="ID (ej. PED-0002)" aria-label="ID que se liga"></div>
+      <div id="tLigRes" class="app" style="width:100%;gap:6px"></div></div></div>
+    <div class="det" data-det="mas" hidden><div class="dos">
+      <label class="l" for="tSub">Subárea<select id="tSub"></select></label>
+      <label class="l" for="tMin">Minutos que toma<input type="number" id="tMin" min="0" step="5" inputmode="numeric" placeholder="Ej. 45"></label></div>
+      <div class="ch" style="margin-top:8px"><button class="op" type="button" id="tPar" aria-pressed="false">A la par (no cuenta como encimada)</button><button class="op" type="button" id="tProx" aria-pressed="false">Tiene próximo paso</button></div></div>
+    <div class="ch" id="tDetCh" aria-label="Agregar detalles"></div>
     <p class="err" id="fErr" hidden></p>
     <button class="btn" type="submit" id="tGuardar">Guardar</button>
   </form>
@@ -319,10 +315,16 @@ const grupo=(tit,lista,ops,cls)=>lista.length?`<div class="grupo ${cls||''}"><h3
 // ── Vistas ──
 function pintar(){
   if(!D)return;
+  if(vista==='junta'&&!esDueno())vista='hoy';
+  if(vista==='semana')vista='todas';
+  const ju=vista==='junta';
+  $('titulo').textContent=ju?'Junta':'Tareas';document.title=(ju?'Junta':'Tareas')+' · Yiyi Pash';
+  $('vistas').hidden=ju;$('aPend').hidden=!ju;$('flotan').hidden=ju;
   document.querySelectorAll('#vistas .tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista));
   pintarFiltros();
   $('filtros').hidden=['ideas','junta','proyectos'].includes(vista);
-  const f={hoy:vHoy,semana:vSemana,tablero:vTablero,proyectos:vProyectos,ideas:vIdeas,junta:vJunta}[vista]||vHoy;
+  guardarCache();
+  const f={hoy:vHoy,todas:vTodas,tablero:vTablero,proyectos:vProyectos,ideas:vIdeas,junta:vJunta}[vista]||vHoy;
   $('vista').innerHTML=f();
 }
 function pintarFiltros(){
@@ -334,7 +336,7 @@ function pintarFiltros(){
 function vHoy(){
   const L=D.tareas.filter(filtrada),d=dia||D.hoy,esHoy=d===D.hoy;
   const del=L.filter(t=>toca(t,d)||(t.estado==='En espera'&&false)).sort(orden);
-  const hechas=L.filter(t=>t.hecha_el===d&&(t.estado==='Hecha'||t.estado==='Por revisar'||(t.repite!=='No'))).filter(t=>!del.includes(t));
+  const hechas=L.filter(t=>t.hecha_el===d&&!t.te_toca&&(t.estado==='Hecha'||t.estado==='Por revisar'||(t.repite!=='No'))).filter(t=>!del.includes(t));
   const total=del.length+hechas.length;
   let h=`<div class="dias">${[0,1,2,3,4,5,6].map(i=>{const x=sumar(D.hoy,i),n=L.filter(t=>toca(t,x)).length;return `<button class="dia" type="button" data-dia="${x}" aria-pressed="${x===d}"><small>${i===0?'Hoy':DIAS[aFecha(x).getDay()]}</small><b>${aFecha(x).getDate()}</b><i>${n||''}</i></button>`;}).join('')}</div>`;
   if(total)h+=`<div class="avance"><span>${hechas.length} de ${total} hechas ${esHoy?'hoy':diaTxt(d)}</span><div class="barra"><div style="width:${Math.round(hechas.length/total*100)}%"></div></div></div>`;
@@ -351,15 +353,19 @@ function vHoy(){
   if(!total&&!(esHoy&&D.tareas.some(t=>t.te_toca)))h+=`<p class="vacio">${esHoy?'Nada para hoy.':'Nada para ese día.'} Toca “+ Tarea” para agregar.</p>`;
   return h;
 }
-function vSemana(){
-  const L=D.tareas.filter(filtrada);let h='';
-  for(let i=0;i<7;i++){const x=sumar(D.hoy,i),l=L.filter(t=>toca(t,x)).sort(orden);
-    h+=`<div class="grupo"><h3>${i===0?'Hoy':i===1?'Mañana':DIAS[aFecha(x).getDay()]+' '+aFecha(x).getDate()} <span class="n">${l.length}</span></h3>${l.length?l.map(t=>tarjeta(t,{dia:x})).join(''):'<p class="mu" style="margin-left:4px">—</p>'}</div>`;}
-  const sin=L.filter(t=>t.estado==='Pendiente'&&!t.fecha).sort(orden);
-  h+=grupo('Sin fecha',sin,{});
-  const lejos=L.filter(t=>t.estado==='Pendiente'&&t.fecha>sumar(D.hoy,6)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-  h+=grupo('Más adelante',lejos,{fecha:true});
-  return h;
+// Todas (Luis, 30/11): todo lo pendiente en una sola pantalla, también lo de los proyectos
+function vTodas(){
+  const L=D.tareas.filter(filtrada),act=t=>t.estado==='Pendiente',fin=sumar(D.hoy,6),porFecha=(a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||orden(a,b);
+  const venc=L.filter(t=>act(t)&&t.repite==='No'&&t.fecha&&t.fecha<D.hoy).sort(porFecha);
+  const hoy=L.filter(t=>toca(t,D.hoy)).sort(orden);
+  const semana=L.filter(t=>act(t)&&t.fecha>D.hoy&&t.fecha<=fin).sort(porFecha);
+  const luego=L.filter(t=>act(t)&&t.fecha>fin).sort(porFecha);
+  const sin=L.filter(t=>act(t)&&!t.fecha).sort(orden);
+  const espera=L.filter(t=>t.estado==='En espera').sort(porFecha);
+  const vb=L.filter(t=>t.estado==='Por revisar'&&!t.te_toca);
+  const h=grupo('Te toca revisar',D.tareas.filter(t=>t.te_toca),{},'warn')+grupo('Vencidas',venc,{vence:true,fecha:true},'bad')+grupo('Hoy',hoy,{})+
+    grupo('Esta semana',semana,{fecha:true})+grupo('Más adelante',luego,{fecha:true})+grupo('Sin fecha',sin,{})+grupo('En espera',espera,{fecha:true})+grupo('Esperando visto bueno',vb,{});
+  return h||'<p class="vacio">No hay nada pendiente. Toca “+ Tarea” para agregar.</p>';
 }
 function vTablero(){
   const L=D.tareas.filter(filtrada);
@@ -403,24 +409,35 @@ function vJunta(){
   const act=D.proyectos.filter(p=>p.estado==='Activo');
   if(act.length)h+=`<div class="card"><h3>Proyectos</h3>${act.map(p=>{const g=progreso(p);return `<button class="link" type="button" data-pry="${p.id}">${esc(p.nombre)} · ${g.h}/${g.n}${p.meta?' · meta '+esc(diaTxt(p.meta)):''}</button>`;}).join('<br>')}</div>`;
   h+=`<div class="card"><h3>💡 Ideas por platicar · ${D.ideas.length}</h3>${D.ideas.map(ideaCard).join('')||'<p class="mu">Ninguna.</p>'}</div>`;
+  if(!JF.asis)JF.asis=D.personas.map(p=>p.usuario);
   h+=`<form class="card" id="fJunta" style="border:2px solid var(--c)"><h3>Junta de hoy · ${esc(diaTxt(D.hoy))}</h3>
-    <div class="l"><span>¿Quiénes están?</span><div class="ch" id="jAsis">${D.personas.map(p=>`<button class="op" type="button" data-asis="${esc(p.usuario)}" aria-pressed="true">${esc(p.usuario)}</button>`).join('')}</div></div>
-    <label class="l" for="jNotas">Notas<textarea id="jNotas" placeholder="Lo que se platicó…"></textarea></label>
-    <div class="l"><span>Acuerdos <span class="opc">(cada uno se vuelve tarea)</span></span><div id="jAcuerdos" class="app" style="width:100%;gap:8px"></div><button class="mb" type="button" id="jMas" style="width:max-content">+ Acuerdo</button></div>
+    <div class="l"><span>¿Quiénes están?</span><div class="ch" id="jAsis">${D.personas.map(p=>`<button class="op" type="button" data-asis="${esc(p.usuario)}" aria-pressed="${JF.asis.includes(p.usuario)}">${esc(p.usuario)}</button>`).join('')}</div></div>
+    <div class="l"><span>Acuerdos de hoy <span class="opc">(cada uno se vuelve una tarea)</span></span>
+      <div id="jAcuerdos" class="app" style="width:100%;gap:8px">${JF.acuerdos.map(acuerdoHtml).join('')}</div>
+      <button class="btn sec" type="button" id="jMas">+ Agregar acuerdo</button></div>
+    <label class="l" for="jNotas">Notas de la junta<textarea id="jNotas" placeholder="Lo que se platicó…">${esc(JF.notas)}</textarea></label>
     <p class="err" id="jErr" hidden></p><button class="btn mor" type="submit">Guardar junta</button></form>`;
   if(J.juntas.length)h+=`<details><summary>Juntas anteriores (${J.juntas.length})</summary><div class="app" style="width:100%;margin-top:8px">${J.juntas.map(j=>`<div class="card"><h3>${esc(j.id)} · ${esc(diaTxt(j.fecha))}</h3><dl class="kv"><dt>Estuvieron</dt><dd>${esc(j.asistentes||'—')}</dd>${j.notas?`<dt>Notas</dt><dd>${esc(j.notas)}</dd>`:''}${j.acuerdos?`<dt>Acuerdos</dt><dd>${esc(j.acuerdos)}</dd>`:''}</dl></div>`).join('')}</div></details>`;
-  setTimeout(()=>{if($('jAcuerdos')&&!$('jAcuerdos').children.length)agregarAcuerdo();},0);
   return h;
 }
 async function cargarJunta(){try{J=await api('consent_tar_junta',{});if(vista==='junta')pintar();}catch(x){error(x.message);}}
-function agregarAcuerdo(){
-  const n=$('jAcuerdos').children.length,div=document.createElement('div');div.className='acuerdo';
-  div.innerHTML=`<input data-a="titulo" maxlength="200" placeholder="Acuerdo ${n+1}: qué hay que hacer" aria-label="Acuerdo ${n+1}">
-    <div class="dos"><select data-a="resp" aria-label="Quién">${D.personas.map(p=>`<option value="${p.id}">${esc(p.usuario)}</option>`).join('')}<option value="">Sin asignar</option></select>
-    <select data-a="area" aria-label="Área">${D.areas.map(a=>`<option>${esc(a.area)}</option>`).join('')}</select></div>
-    <div class="dos"><input type="date" data-a="fecha" aria-label="Para cuándo" value="${D.hoy}"><select data-a="repite" aria-label="Se repite">${D.opciones.repite.map(r=>`<option>${esc(r)}</option>`).join('')}</select></div>`;
-  $('jAcuerdos').appendChild(div);
+let JF={asis:null,notas:'',acuerdos:[]};   // lo que se va escribiendo en la junta (no se pierde si la pantalla se actualiza)
+function acuerdoHtml(x,i){
+  const sel=(k,v)=>x[k]===v?'selected':'';
+  return `<div class="acuerdo"><div style="display:flex;justify-content:space-between;align-items:center"><b style="color:var(--c)">Acuerdo ${i+1}</b><button class="mb warn" type="button" data-quitar-ac="${i}">Quitar</button></div>
+    <input data-ai="${i}" data-a="titulo" maxlength="200" value="${esc(x.titulo)}" placeholder="¿Qué hay que hacer?" aria-label="Acuerdo ${i+1}: qué hay que hacer">
+    <div class="dos"><select data-ai="${i}" data-a="id_responsable" aria-label="Quién">${D.personas.map(p=>`<option value="${p.id}" ${sel('id_responsable',p.id)}>${esc(p.usuario)}</option>`).join('')}<option value="" ${sel('id_responsable','')}>Sin asignar</option></select>
+    <select data-ai="${i}" data-a="area" aria-label="Área">${D.areas.map(a=>`<option ${sel('area',a.area)}>${esc(a.area)}</option>`).join('')}</select></div>
+    <div class="dos"><input type="date" data-ai="${i}" data-a="fecha" aria-label="Para cuándo" value="${esc(x.fecha)}"><select data-ai="${i}" data-a="repite" aria-label="Se repite">${D.opciones.repite.map(r=>`<option value="${esc(r)}" ${sel('repite',r)}>${r==='No'?'No se repite':esc(r)}</option>`).join('')}</select></div></div>`;
 }
+function agregarAcuerdo(){
+  JF.acuerdos.push({titulo:'',id_responsable:D.yo.id,area:(D.areas[0]||{}).area||'',fecha:D.hoy,repite:'No'});
+  $('jAcuerdos').innerHTML=JF.acuerdos.map(acuerdoHtml).join('');
+  const l=$('jAcuerdos').querySelectorAll('[data-a="titulo"]');l[l.length-1].focus();
+}
+// Lo que se escribe en la junta se guarda al momento en JF
+$('vista').addEventListener('input',e=>{const x=e.target;if(x.id==='jNotas')JF.notas=x.value;else if(x.dataset.ai!==undefined&&JF.acuerdos[+x.dataset.ai])JF.acuerdos[+x.dataset.ai][x.dataset.a]=x.value;});
+$('vista').addEventListener('change',e=>{const x=e.target;if(x.dataset.ai!==undefined&&JF.acuerdos[+x.dataset.ai])JF.acuerdos[+x.dataset.ai][x.dataset.a]=x.value;});
 
 // ── Formulario de tarea ──
 let F=null;   // { id, t (si edita), prio, bloque, par, prox, resp, area, fecha }
@@ -443,9 +460,9 @@ function abrirForm(t,base){
   $('tLigTipo').innerHTML=lt.map(o=>`<option value="${o[0]}" ${o[0]===b.ligado_tipo?'selected':''}>${o[1]}</option>`).join('');
   $('tLigId').value=b.ligado_id||'';$('tLigRes').innerHTML=b.ligado_texto?`<p class="mu">Ligada: ${esc(b.ligado_texto)}</p>`:'';ligTipo();
   $('tFotoCaja').hidden=!!t;YP.fotosLimpiar($('tFoto'));
-  const mas=!!(t&&(b.entrega||b.hora||b.bloque||b.minutos||b.subarea||b.repite!=='No'||b.id_proyecto||b.ligado_id||b.liga||b.notas))||!!(base&&(base.id_proyecto||base.mas));
-  verMas(mas);pintarForm();llenarSub(b.subarea);
-  $('fErr').hidden=true;$('hForm').hidden=false;
+  F.det={entrega:!!b.entrega,prioridad:b.prioridad!=='Media',proyecto:!!(b.id_proyecto||b.despues_de),notas:!!b.notas,hora:!!(b.hora||b.bloque),repite:b.repite!=='No',foto:false,liga:!!b.liga,ligar:!!b.ligado_id,mas:!!(b.subarea||b.minutos||b.a_la_par||b.proximo_paso)};
+  pintarDet();pintarForm();llenarSub(b.subarea);
+  $('fErr').hidden=true;mostrar('hForm');
   if(!t&&!base){const av=YP.avance($('fT'),'nueva');if(av.restaurar())pintarForm();F.av=av;}else F.av=null;
   setTimeout(()=>$('tTitulo').focus(),50);
 }
@@ -459,7 +476,13 @@ function llenarSub(sel){
   const a=areaDe(F.area),subs=(a?a.subareas:[]).slice();if(sel&&!subs.includes(sel))subs.push(sel);
   $('tSub').innerHTML='<option value="">Sin subárea</option>'+subs.map(s=>`<option ${s===sel?'selected':''}>${esc(s)}</option>`).join('');
 }
-function verMas(v){$('tMas').hidden=!v;$('tMasBtn').setAttribute('aria-expanded',v);$('tMasBtn').textContent=v?'Menos detalles ▴':'Más detalles ▾';}
+const DETS=[['entrega','+ Entrega'],['prioridad','+ Prioridad'],['proyecto','+ Proyecto'],['notas','+ Notas'],['hora','+ Hora'],['repite','+ Se repite'],['foto','+ Foto'],['liga','+ Liga'],['ligar','+ Ligar con…'],['mas','+ Más']];
+function pintarDet(){
+  document.querySelectorAll('#fT .det').forEach(d=>d.hidden=!F.det[d.dataset.det]);
+  const l=DETS.filter(([k])=>!F.det[k]&&!(k==='foto'&&F.t)&&!(k==='ligar'&&$('tLigTipo').options.length<2));
+  $('tDetCh').innerHTML=l.length?'<span class="mu" style="width:100%">Agregar (opcional):</span>'+l.map(([k,n])=>`<button class="op mas" type="button" data-det-abrir="${k}">${n}</button>`).join(''):'';
+}
+function verDet(k){F.det[k]=true;pintarDet();}
 function pintarForm(){
   const h=D.hoy,f=$('tFecha').value;
   $('tFechaCh').innerHTML=[['Hoy',h],['Mañana',sumar(h,1)],['Próx. lunes',proxLunes(h)],['Sin fecha','']].map(o=>`<button class="op" type="button" data-fch="${o[1]}" aria-pressed="${f===o[1]}">${o[0]}</button>`).join('');
@@ -480,7 +503,7 @@ $('fT').addEventListener('click',e=>{
   else if(b.dataset.prio){F.prio=b.dataset.prio;pintarForm();}
   else if(b.id==='tPar'){F.par=!F.par;pintarForm();}
   else if(b.id==='tProx'){F.prox=!F.prox;pintarForm();}
-  else if(b.id==='tMasBtn')verMas($('tMas').hidden);
+  else if(b.dataset.detAbrir){const k=b.dataset.detAbrir;verDet(k);const foco={entrega:'tEntrega',proyecto:'tPry',notas:'tNotas',repite:'tRepite',liga:'tLiga',ligar:'tLigTipo'}[k];if(foco)$(foco).focus();}
   else if(b.dataset.cli){$('tLigId').value=b.dataset.cli;$('tLigRes').innerHTML=`<p class="mu">Ligada: ${esc(b.dataset.txt)}</p>`;}
 });
 $('tFecha').addEventListener('change',pintarForm);
@@ -504,8 +527,8 @@ $('fT').addEventListener('submit',async e=>{
     ligado_tipo:$('tLigTipo').value,ligado_id:$('tLigId').value.trim(),liga:$('tLiga').value.trim(),notas:$('tNotas').value,a_la_par:F.par,proximo_paso:F.prox,id_idea:F.id_idea};
   if(!tarea.titulo){$('tTitulo').focus();return err('Escribe qué hay que hacer.');}
   if(!tarea.area)return err('Elige el área.');
-  if(tarea.ligado_tipo&&!tarea.ligado_id){verMas(true);$('tLigId').focus();return err('Escribe o busca qué se liga.');}
-  if(tarea.liga&&!/^https?:\/\//i.test(tarea.liga)){verMas(true);$('tLiga').focus();return err('La liga debe empezar con https://');}
+  if(tarea.ligado_tipo&&!tarea.ligado_id){verDet('ligar');$('tLigId').focus();return err('Escribe o busca qué se liga.');}
+  if(tarea.liga&&!/^https?:\/\//i.test(tarea.liga)){verDet('liga');$('tLiga').focus();return err('La liga debe empezar con https://');}
   const fotos=YP.fotos($('tFoto'));
   try{
     let r=await api('consent_tar_guardar',{id:F.id,tarea},'Guardando…');
@@ -528,7 +551,7 @@ function reducir(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.
 let V=null,VD=null;
 async function abrir(id){
   const t=D.tareas.find(x=>x.id===id);if(!t)return;
-  V=t;VD=null;pintarVer();$('hVer').hidden=false;
+  V=t;VD=null;pintarVer();mostrar('hVer');
   try{VD=await api('consent_tar_detalle',{id});if(V&&V.id===id)pintarVer();}catch(x){if(V&&V.id===id){VD={error:x.message};pintarVer();}}
 }
 function pintarVer(){
@@ -582,9 +605,29 @@ function pintarVer(){
   $('ver').innerHTML=h;
 }
 function vErr(m){const e=$('vErr');if(!e)return error(m);e.textContent=msg(m);e.hidden=!m;}
+const RAPIDO={
+  tomar:t=>{t.id_responsable=D.yo.id;t.responsable=D.yo.usuario;},
+  medias:(t,x)=>{t.avance=x.avance;t.fecha=sumar(D.hoy,1);},
+  saltar:t=>{if(t.repite!=='No'){let f=t.fecha||D.hoy,n=0;do f=siguiente(f,t.repite,t.dia_mes);while(f<=D.hoy&&n++<400);t.fecha=f;}else t.fecha=sumar(D.hoy,1);},
+  seguir:t=>{t.estado='Pendiente';t.fecha=D.hoy;},
+  revisar:(t,x)=>{if(x.ok){t.estado='Hecha';t.te_toca=false;}},
+  hecha:(t,x)=>{
+    if(!t.id_responsable){t.id_responsable=D.yo.id;t.responsable=D.yo.usuario;}
+    t.hecha_el=D.hoy;
+    if(t.repite!=='No'){let f=t.fecha||D.hoy,n=0;do f=siguiente(f,t.repite,t.dia_mes);while(f<=D.hoy&&n++<400);t.fecha=f;t.avance=0;}
+    else t.estado=x.revisar?'Por revisar':'Hecha';
+  }
+};
+let pendientes=0;
 async function accion(id,acc,extra,texto){
-  try{const r=await api('consent_tar_accion',Object.assign({id,accion:acc},extra||{}),texto||'Guardando…');D=r;J=null;pintar();okMsg(r.aviso||'Guardado ✓');return r;}
-  catch(x){if(!$('hVer').hidden)vErr(x.message);else error(x.message);return null;}
+  const t=D.tareas.find(x=>x.id===id),rapido=RAPIDO[acc]&&!(acc==='revisar'&&!(extra||{}).ok);
+  if(rapido&&t){RAPIDO[acc](t,extra||{});pintar();pendientes++;okMsg('Guardando…');}
+  try{const r=await api('consent_tar_accion',Object.assign({id,accion:acc},extra||{}),rapido?'':(texto||'Guardando…'));D=r;J=null;pintar();okMsg(r.aviso||'Guardado ✓');return r;}
+  catch(x){
+    if(rapido){okMsg('');error('No se guardó: '+x.message);api('consent_tar_datos',{}).then(r=>{D=r;pintar();}).catch(()=>{});}
+    else if(!$('hVer').hidden)vErr(x.message);else error(x.message);
+    return null;
+  }finally{if(rapido)pendientes--;}
 }
 async function refrescarVer(id){const t=D.tareas.find(x=>x.id===id);if(!t){$('hVer').hidden=true;V=null;return;}await abrir(id);}
 $('ver').addEventListener('click',async e=>{
@@ -593,7 +636,7 @@ $('ver').addEventListener('click',async e=>{
   if(b.dataset.pry){$('hVer').hidden=true;abrirPry(b.dataset.pry);return;}
   if(b.dataset.foto){verFoto(id,b.dataset.foto);return;}
   if(b.dataset.ligado){irLigado(V);return;}
-  if(b.dataset.medias){if(await accion(id,'medias',{avance:Number(b.dataset.medias)}))refrescarVer(id);return;}
+  if(b.dataset.medias){$('hVer').hidden=true;V=null;accion(id,'medias',{avance:Number(b.dataset.medias)});return;}
   if(b.dataset.esp!==undefined){
     const de=$('espDe').value.trim();let rev='';
     if(b.dataset.esp==='f'){rev=$('espF').value;if(!rev){$('espF').focus();return vErr('Elige la fecha.');}}
@@ -611,14 +654,15 @@ $('ver').addEventListener('click',async e=>{
   if(v==='reg_abrir'){$('pReg').hidden=false;$('regTxt').focus();return;}
   if(v==='cancelar'){const m=$('canM').value.trim();if(!m){$('canM').focus();return vErr('Escribe por qué.');}if(await accion(id,'cancelar',{motivo:m}))refrescarVer(id);return;}
   if(v==='reg'){const c=$('regTxt').value.trim();if(!c){$('regTxt').focus();return vErr('Escribe qué falta.');}if(await accion(id,'revisar',{ok:false,comentario:c}))refrescarVer(id);return;}
-  if(v==='vb'){if(await accion(id,'revisar',{ok:true}))refrescarVer(id);return;}
+  if(v==='vb'){$('hVer').hidden=true;V=null;accion(id,'revisar',{ok:true});return;}
   if(v==='rc_si'){if(await accion(id,'resolver_cancelar',{si:true}))refrescarVer(id);return;}
   if(v==='rc_no'){if(await accion(id,'resolver_cancelar',{si:false}))refrescarVer(id);return;}
-  if(['tomar','seguir','saltar','reabrir'].includes(v)){if(await accion(id,v))refrescarVer(id);return;}
+  if(['tomar','seguir','saltar'].includes(v)){$('hVer').hidden=true;V=null;accion(id,v);return;}
+  if(v==='reabrir'){if(await accion(id,v))refrescarVer(id);return;}
   if(v==='comentar'){const tx=$('comTxt').value.trim();if(!tx){$('comTxt').focus();return;}
     try{VD=Object.assign(VD||{},await api('consent_tar_comentar',{id,texto:tx},'Enviando…'));const t=D.tareas.find(x=>x.id===id);if(t)t.n_com=(VD.comentarios||[]).length;pintarVer();pintar();}catch(x){vErr(x.message);}return;}
 });
-async function verFoto(id,foto){$('fotoGrande').innerHTML='<p class="mu">Cargando…</p>';$('hFoto').hidden=false;
+async function verFoto(id,foto){$('fotoGrande').innerHTML='<p class="mu">Cargando…</p>';mostrar('hFoto');
   try{const r=await api('consent_tar_foto_ver',{id,foto});$('fotoGrande').innerHTML=`<img class="grande" alt="Foto de la tarea" src="${r.foto}">`;}catch(x){$('fotoGrande').innerHTML='<p class="err">'+esc(msg(x.message))+'</p>';}}
 function irLigado(t){
   if(t.ligado_tipo==='Clienta'){try{localStorage.setItem('ypp_abrir_exp',JSON.stringify({id:t.ligado_id,nota:'',t:Date.now()}));}catch(e){}location.href='fichas.html#exp';}
@@ -631,7 +675,7 @@ let H=null;
 function abrirHecha(t){
   H=t;
   const creador=D.personas.some(p=>p.id===t.id_creo);
-  const revisar=t.repite==='No'&&t.id_creo&&t.id_creo!==D.yo.id&&creador&&t.id_creo!==(t.id_responsable||D.yo.id);
+  const revisar=t.repite==='No'&&t.id_creo&&t.id_creo!==D.yo.id&&creador&&t.id_creo!==(t.id_responsable||D.yo.id);H._revisar=!!revisar;
   $('hecha').innerHTML=`<div class="hoja-top"><h2>¿Cuánto te tomó?</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">×</button></div>
     <p class="mu">${esc(t.titulo)}${t.minutos?' · planeado '+t.minutos+' min':''}</p>
     <div class="ch">${[15,30,45,60,90,120].map(n=>`<button class="op" type="button" data-min="${n}">${n<60?n+' min':n===60?'1 h':n===90?'1 h 30':'2 h'}</button>`).join('')}</div>
@@ -640,7 +684,7 @@ function abrirHecha(t){
     ${t.repite!=='No'?'<p class="mu">Se repite: queda lista para la siguiente vez.</p>':''}
     ${t.proximo_paso?'<p class="mu">Tiene próximo paso: al terminar te pido el siguiente.</p>':''}
     <button class="btn sec" type="button" data-min="0">Marcar hecha sin tiempo</button><p class="err" id="hErr" hidden></p>`;
-  $('hHecha').hidden=false;
+  mostrar('hHecha');
 }
 $('hecha').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!H)return;
@@ -648,10 +692,10 @@ $('hecha').addEventListener('click',async e=>{
   if(b.dataset.min===undefined)return;
   const m=b.dataset.min==='otro'?Number($('hMin').value):Number(b.dataset.min);
   if(b.dataset.min==='otro'&&!(m>0)){$('hMin').focus();return;}
-  const t=H;
-  try{const r=await api('consent_tar_accion',{id:t.id,accion:'hecha',minutos:m||0},'Guardando…');D=r;J=null;$('hHecha').hidden=true;$('hVer').hidden=true;V=null;pintar();okMsg(r.aviso||'Hecha ✓');
-    if(t.proximo_paso)abrirForm(null,{titulo_hoja:'¿Qué sigue?',aviso:'Terminaste “'+t.titulo+'”. Anota el siguiente paso.',area:t.area,subarea:t.subarea,id_proyecto:t.id_proyecto,despues_de:t.id,fecha:D.hoy,mas:true});}
-  catch(x){$('hErr').textContent=msg(x.message);$('hErr').hidden=false;}
+  const t=H,revisar=H._revisar;
+  $('hHecha').hidden=true;$('hVer').hidden=true;V=null;
+  if(t.proximo_paso)abrirForm(null,{titulo_hoja:'¿Qué sigue?',aviso:'Terminaste “'+t.titulo+'”. Anota el siguiente paso.',area:t.area,subarea:t.subarea,id_proyecto:t.id_proyecto,despues_de:t.id,fecha:D.hoy});
+  accion(t.id,'hecha',{minutos:m||0,revisar});
 });
 
 // ── Proyectos ──
@@ -672,7 +716,7 @@ function abrirPry(id,editar){
     <div class="card">${ord.map((t,i)=>{const hec=t.estado==='Hecha'||t.estado==='Por revisar';return `<div class="paso ${hec?'hecho':''}"><span class="num">${hec?'✓':i+1}</span><button class="q" type="button" data-acc="abrir" data-id="${t.id}"><b>${esc(t.titulo)}</b><span class="meta" style="display:flex;gap:5px;flex-wrap:wrap">${chips(t,{fecha:true})}</span></button></div>`;}).join('')||'<p class="mu">Todavía sin tareas.</p>'}</div>
     <div class="btns"><button class="btn" type="button" data-p="tarea">+ Tarea del proyecto</button>${puede?'<button class="btn sec" type="button" data-p="editar">✏️ Editar proyecto</button>':''}</div>
     ${puede&&P.estado==='Activo'?'<button class="btn sec" type="button" data-p="terminar">✓ Terminar proyecto</button>':''}${puede&&P.estado!=='Activo'?'<button class="btn sec" type="button" data-p="reactivar">Reactivar proyecto</button>':''}<p class="err" id="pErr" hidden></p>`;
-  $('hPry').hidden=false;
+  mostrar('hPry');
 }
 function pintarPryForm(base){
   const p=P||{nombre:'',para_que:'',id_responsable:D.yo.id,meta:''};const b=Object.assign({},p,base||{});
@@ -683,7 +727,7 @@ function pintarPryForm(base){
     <label class="l" for="pMeta">Fecha meta<input type="date" id="pMeta" value="${esc(b.meta||'')}"></label></div>
     <p class="err" id="pErr" hidden></p><button class="btn mor" type="submit">Guardar proyecto</button></form>`;
   P_IDEA=(base&&base.id_idea)||'';
-  $('hPry').hidden=false;setTimeout(()=>$('pNom').focus(),50);
+  mostrar('hPry');setTimeout(()=>$('pNom').focus(),50);
 }
 let P_IDEA='';
 async function guardarPry(extra){
@@ -708,7 +752,7 @@ $('pry').addEventListener('submit',e=>{
 });
 
 // ── Ideas ──
-function abrirIdea(){$('iTexto').value='';$('iArea').innerHTML='<option value="">Sin área</option>'+D.areas.map(a=>`<option>${esc(a.area)}</option>`).join('');$('iErr').hidden=true;$('hIdea').hidden=false;setTimeout(()=>$('iTexto').focus(),50);}
+function abrirIdea(){$('iTexto').value='';$('iArea').innerHTML='<option value="">Sin área</option>'+D.areas.map(a=>`<option>${esc(a.area)}</option>`).join('');$('iErr').hidden=true;mostrar('hIdea');setTimeout(()=>$('iTexto').focus(),50);}
 $('fIdea').addEventListener('submit',async e=>{
   e.preventDefault();const texto=$('iTexto').value.trim();
   if(!texto){$('iTexto').focus();$('iErr').textContent='Escribe la idea.';$('iErr').hidden=false;return;}
@@ -733,7 +777,8 @@ $('vista').addEventListener('click',async e=>{
   if(b.dataset.idea){decidirIdea(b);return;}
   if(b.dataset.jpor){juntaPor=b.dataset.jpor;pintar();return;}
   if(b.dataset.jver){if(juntaPor==='area'){areaFil=b.dataset.jver;deFil='todos';}else{const p=D.personas.find(x=>x.usuario===b.dataset.jver);deFil=p?p.id:'sin';areaFil='';}vista='tablero';guardarFiltros();pintar();scrollTo(0,0);return;}
-  if(b.dataset.asis){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');return;}
+  if(b.dataset.asis){const u=b.dataset.asis;JF.asis=JF.asis.includes(u)?JF.asis.filter(x=>x!==u):JF.asis.concat(u);b.setAttribute('aria-pressed',JF.asis.includes(u));return;}
+  if(b.dataset.quitarAc!==undefined){JF.acuerdos.splice(+b.dataset.quitarAc,1);$('jAcuerdos').innerHTML=JF.acuerdos.map(acuerdoHtml).join('');return;}
   if(b.id==='jMas'){agregarAcuerdo();return;}
   const id=b.dataset.id,acc=b.dataset.acc;if(!id||!acc)return;
   const t=D.tareas.find(x=>x.id===id);if(!t)return;
@@ -744,24 +789,32 @@ $('vista').addEventListener('click',async e=>{
 });
 $('vista').addEventListener('submit',async e=>{
   if(e.target.id!=='fJunta')return;e.preventDefault();
-  const asistentes=[...document.querySelectorAll('#jAsis [aria-pressed="true"]')].map(b=>b.dataset.asis);
-  const acuerdos=[...document.querySelectorAll('#jAcuerdos .acuerdo')].map(d=>{const g=k=>d.querySelector('[data-a="'+k+'"]').value;return {titulo:g('titulo').trim(),id_responsable:g('resp'),area:g('area'),fecha:g('fecha'),repite:g('repite')};}).filter(a=>a.titulo);
-  const notas=$('jNotas').value.trim();
+  const asistentes=JF.asis.slice();
+  const acuerdos=JF.acuerdos.map(a=>Object.assign({},a,{titulo:a.titulo.trim()})).filter(a=>a.titulo);
+  const notas=JF.notas.trim();
   if(!notas&&!acuerdos.length){$('jErr').textContent='Escribe las notas o al menos un acuerdo.';$('jErr').hidden=false;return;}
-  try{J=await api('consent_tar_junta_guardar',{asistentes,notas,acuerdos},'Guardando la junta…');D=await api('consent_tar_datos',{});pintar();okMsg(J.aviso||'Junta guardada ✓');scrollTo(0,0);}
+  try{J=await api('consent_tar_junta_guardar',{asistentes,notas,acuerdos},'Guardando la junta…');JF={asis:null,notas:'',acuerdos:[]};D=await api('consent_tar_datos',{});pintar();okMsg(J.aviso||'Junta guardada ✓');scrollTo(0,0);}
   catch(x){$('jErr').textContent=msg(x.message);$('jErr').hidden=false;}
 });
 document.querySelectorAll('.capa').forEach(c=>c.addEventListener('click',e=>{if(e.target===c){c.hidden=true;}else if(e.target.closest('[data-cerrar]')&&c.id!=='hVer'&&c.id!=='hPry'&&c.id!=='hHecha')c.hidden=true;}));
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const a=[...document.querySelectorAll('.capa')].reverse().find(c=>!c.hidden);if(a)a.hidden=true;});
-$('vistas').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;ss.set('ypp_tar_vista',vista);if(vista!=='hoy')dia=null;okMsg('');error('');pintar();});
-function guardarFiltros(){ss.set('ypp_tar_de',deFil);ss.set('ypp_tar_area',areaFil);ss.set('ypp_tar_vista',vista);}
+let zTop=70;
+function mostrar(id){const c=$(id);c.style.zIndex=++zTop;c.hidden=false;}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const a=[...document.querySelectorAll('.capa')].filter(c=>!c.hidden).sort((x,y)=>(+y.style.zIndex||0)-(+x.style.zIndex||0))[0];if(a)a.hidden=true;});
+$('vistas').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;vista=b.dataset.v;if(vista!=='junta')ss.set('ypp_tar_vista',vista);if(vista!=='hoy')dia=null;okMsg('');error('');pintar();});
+function guardarFiltros(){ss.set('ypp_tar_de',deFil);ss.set('ypp_tar_area',areaFil);if(vista!=='junta')ss.set('ypp_tar_vista',vista);}
 $('fDe').addEventListener('change',()=>{deFil=$('fDe').value;guardarFiltros();pintar();});
 $('fArea').addEventListener('change',()=>{areaFil=$('fArea').value;guardarFiltros();pintar();});
+$('aPend').onclick=()=>{history.replaceState(null,'',location.pathname);vista=ss.get('ypp_tar_vista')||'hoy';if(vista==='junta')vista='hoy';pintar();scrollTo(0,0);};
+addEventListener('hashchange',()=>{if(location.hash==='#junta'){vista='junta';pintar();}});
 $('bNueva').onclick=()=>{okMsg('');abrirForm(null);};
 $('bIdea').onclick=()=>{okMsg('');abrirIdea();};
 
+const llaveCache=()=>'ypp_tar_cache_'+((window.YP_SESION&&YP_SESION.id)||'');
+function guardarCache(){try{if(D&&D.yo&&window.YP_SESION&&D.yo.id===YP_SESION.id)localStorage.setItem(llaveCache(),JSON.stringify(D));}catch(e){}}
 async function cargar(){
-  try{D=await api('consent_tar_datos',{},'Cargando tareas…');if(vista==='junta'&&!D.yo.dueno)vista='hoy';pintar();}
+  let c=null;try{c=JSON.parse(localStorage.getItem(llaveCache())||'null');}catch(e){}
+  if(c&&c.yo&&c.hoy===fISO(new Date())){D=c;pintar();}
+  try{D=await api('consent_tar_datos',{},c?'':'Cargando tareas…');J=null;pintar();}
   catch(x){error(x.message);}
 }
 if(window.YP_SESION)cargar();else document.addEventListener('yp-sesion',cargar,{once:true});

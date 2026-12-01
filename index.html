@@ -154,7 +154,7 @@ function pintarTareas(c){
   $('opTareas').classList.toggle('hay',h+v+r>0);
 }
 function recordar(k,n){const g=guardadas();g[k]=n;try{localStorage.setItem(CUENTAS,JSON.stringify(g));}catch(e){}}
-{const g=guardadas();if(g.f!==undefined)pintarFirmar(g.f);if(g.c!==undefined)pintarCobrar(g.c);if(g.a!==undefined)pintarAvisos(g.a);if(g.ped)pintarPedidos(g.ped);if(g.cit&&g.cit.f===hoyISO())pintarCitas(g.cit);if(g.tar&&g.tar.f===hoyISO())pintarTareas(g.tar);}
+{const g=guardadas();if(g.f!==undefined)pintarFirmar(g.f);if(g.c!==undefined)pintarCobrar(g.c);if(g.a!==undefined)pintarAvisos(g.a);if(g.ped)pintarPedidos(g.ped);if(g.cit&&g.cit.f===hoyISO())pintarCitas(g.cit);}
 async function contar(){
   const clave=leer('yp_pink_clave'),s=window.YP_SESION;
   if(!clave||!s)return;
@@ -164,7 +164,9 @@ async function contar(){
   if(puede('pedidos'))api('consent_ped_lista',clave).then(d=>{const P=d.pedidos||[],c={n:P.filter(x=>['Pedido','Llegó','Avisado'].includes(x.estado)).length,l:P.filter(x=>x.estado==='Llegó').length};pintarPedidos(c);recordar('ped',c);}).catch(()=>{});
   if(puede('citas')||puede('agendar'))fetch(AS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'consent_cit_semana',clave,desde:hoyISO(),dias:2}),redirect:'follow'}).then(r=>r.json()).then(j=>{if(!j.ok)return;
     const n=x=>x?x.citas.filter(c=>!['No vino','Cancelada'].includes(c.estado)).length:0,c={hoy:n(j.data.dias[0]),man:n(j.data.dias[1]),f:hoyISO()};pintarCitas(c);recordar('cit',c);}).catch(()=>{});
-  if(puede('tareas'))api('consent_tar_resumen',clave).then(d=>{const c={hoy:d.hoy||0,vencidas:d.vencidas||0,revisar:d.revisar||0,f:hoyISO()};pintarTareas(c);recordar('tar',c);}).catch(()=>{});
+  // Tareas: la cuenta es de cada persona (no de todo el aparato); mientras llega la nueva, dice "Actualizando…"
+  if(puede('tareas')){const k='tar_'+s.id,g=guardadas()[k];if(g&&g.f===hoyISO())pintarTareas(g);else if($('sTareas'))$('sTareas').textContent='Actualizando…';
+    api('consent_tar_resumen',clave).then(d=>{const c={hoy:d.hoy||0,vencidas:d.vencidas||0,revisar:d.revisar||0,f:hoyISO()};pintarTareas(c);recordar(k,c);}).catch(()=>{});}
   if(puede('nota'))try{
     const n=((await api('consent_por_cobrar',clave)).consentimientos||[]).length;
     pintarCobrar(n);recordar('c',n);

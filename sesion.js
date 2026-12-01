@@ -26,6 +26,9 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
+  // Modo oscuro (Luis, 30/11): se elige en el Inicio y queda guardado en el aparato. Se aplica antes de pintar para que no parpadee.
+  var oscuro = function () { return ls.get('ypp_tema') === 'oscuro'; };
+  if (oscuro()) document.documentElement.classList.add('yp-oscuro');
   try { localStorage.removeItem('ypp_perfiles'); localStorage.removeItem('ypp_aparato'); } catch (e) {}   // de la primera versión
   function leerSesion() {
     try {
@@ -89,6 +92,10 @@
     'font:600 13px Montserrat,system-ui,sans-serif;color:#d6347f;background:#fff;border:1.5px solid #f8c4dc;border-radius:999px;padding:6px 13px;text-decoration:none;box-shadow:0 2px 0 #f8c4dc;margin:4px 0}',
     '.yp-casita:focus-visible{outline:3px solid #ff74af;outline-offset:2px}',
     '[data-ver].ys-oculto{display:none!important}',
+    // Modo oscuro: se invierten los colores de toda la página (los tonos se conservan) y las fotos se regresan a como son
+    'html.yp-oscuro{filter:invert(.9) hue-rotate(180deg);background:#fff}',
+    'html.yp-oscuro img,html.yp-oscuro video,html.yp-oscuro canvas,html.yp-oscuro iframe{filter:invert(1) hue-rotate(180deg)}',
+    '.ys-tema{background:none;border:1.5px solid #f8c4dc;border-radius:999px;font:700 12.5px Montserrat,system-ui,sans-serif;color:#7d5468;padding:5px 11px;cursor:pointer}',
     '.yp-wa{display:block;text-align:center;text-decoration:none;border-radius:999px;padding:11px 14px;font:700 14px Montserrat,system-ui,sans-serif;background:#1f8a5b;color:#fff;border:none}',
     '.yp-wa[aria-disabled="true"]{background:#e8efe9;color:#5d6b62;pointer-events:none}.yp-wa:focus-visible{outline:3px solid #ff74af;outline-offset:2px}',
     '.yp-fotos{display:grid;gap:8px}.yp-fotos-bt{display:flex;gap:8px;flex-wrap:wrap}',
@@ -203,7 +210,12 @@
     if (sal) sal.textContent = 'Hola, ' + (s.usuario || s.nombre);
     var box = document.getElementById('ysQuien');
     if (!box) { box = document.createElement('div'); box.id = 'ysQuien'; box.className = 'ys-quien'; if (sal && sal.parentNode) sal.parentNode.insertBefore(box, sal.nextSibling); else document.body.insertBefore(box, document.body.firstChild); }
-    box.innerHTML = '<span class="ys-chip">' + esc(s.usuario || s.nombre) + ' · ' + esc(ROL_TXT[s.rol] || s.rol) + '</span><button class="ys-link" type="button" id="ysCambiar">Cambiar de persona</button>';
+    box.innerHTML = '<span class="ys-chip">' + esc(s.usuario || s.nombre) + ' · ' + esc(ROL_TXT[s.rol] || s.rol) + '</span><button class="ys-tema" type="button" id="ysTema">' + (oscuro() ? '☀️ Modo claro' : '🌙 Modo oscuro') + '</button><button class="ys-link" type="button" id="ysCambiar">Cambiar de persona</button>';
+    document.getElementById('ysTema').onclick = function () {
+      var o = !oscuro(); ls.set('ypp_tema', o ? 'oscuro' : 'claro');
+      document.documentElement.classList.toggle('yp-oscuro', o);
+      this.textContent = o ? '☀️ Modo claro' : '🌙 Modo oscuro';
+    };
     document.getElementById('ysCambiar').onclick = function () {
       if (confirm('¿Seguro que quieres cerrar tu sesión y cambiar de persona?')) cerrar('');
     };
