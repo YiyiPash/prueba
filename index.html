@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-
   padding:14px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
 .app{max-width:520px;margin:0 auto;display:grid;gap:12px}
 .logo{height:46px;width:auto;display:block}
-h1{font-family:var(--font);font-weight:700;font-size:23px;line-height:1.2;color:#b82a6c;margin:2px 0 0;letter-spacing:-.2px}
+h1{font-family:var(--font);font-weight:700;font-size:23px;line-height:1.2;color:var(--k-b82a6c,#b82a6c);margin:2px 0 0;letter-spacing:-.2px}
 /* Módulos: cada uno con su color (Luis, 19/11) */
 .m-cons{--c:#d6347f;--c2:#ffd3e6}
 .m-vent{--c:#dd6a3a;--c2:#ffe0cf}
@@ -38,7 +38,7 @@ h1{font-family:var(--font);font-weight:700;font-size:23px;line-height:1.2;color:
 .op{display:flex;align-items:center;gap:13px;background:var(--surface);border:1.5px solid var(--c2);border-radius:16px;
   padding:12px 14px;color:var(--fg);text-decoration:none;min-height:72px;box-shadow:0 2px 0 var(--c2)}
 .op:focus-visible,.btn:focus-visible{outline:3px solid var(--c,var(--accent2));outline-offset:2px}
-.op .ic{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:#fff;border:1.5px solid var(--c2);box-shadow:0 2px 0 var(--c2);color:var(--c)}
+.op .ic{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:var(--surface,#fff);border:1.5px solid var(--c2);box-shadow:0 2px 0 var(--c2);color:var(--c)}
 .op .ic svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .op .ic .r{fill:color-mix(in srgb,var(--c2) 78%,var(--c) 22%)}
 .op .ic .w{fill:#fff}
@@ -46,8 +46,8 @@ h1{font-family:var(--font);font-weight:700;font-size:23px;line-height:1.2;color:
 .op small{display:block;font-size:13px;color:var(--mu)}
 .op.hay{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 62%,#fff));border-color:transparent}
 .op.hay b,.op.hay small{color:var(--on-accent)}
-.op.hay .ic{background:#fff}
-.cuenta{display:inline-block;min-width:22px;padding:0 7px;margin-left:6px;border-radius:999px;background:#fff;color:var(--c);font-size:13px;text-align:center}
+.op.hay .ic{background:var(--surface,#fff)}
+.cuenta{display:inline-block;min-width:22px;padding:0 7px;margin-left:6px;border-radius:999px;background:var(--surface,#fff);color:var(--c);font-size:13px;text-align:center}
 .clave{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:8px}
 .clave label{font-size:13px;font-weight:600}
 .clave input{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-top:4px}
