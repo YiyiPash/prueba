@@ -180,6 +180,8 @@ async function contar(){
 if(window.YP_SESION)contar();else document.addEventListener('yp-sesion',contar,{once:true});
 setInterval(()=>{if(!document.hidden)contar();},60000);
 window.addEventListener('pageshow',e=>{if(e.persisted)contar();});
+// Para que Chrome deje instalarla como app (13/12). sw.js no guarda nada: todo se sigue pidiendo al internet
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
