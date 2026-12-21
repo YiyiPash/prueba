@@ -122,16 +122,11 @@
     .s-pg .mw{position:relative}.s-pg .mw>span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:15px}
     .s-pg .mw input{width:124px;height:44px;border:1.5px solid var(--pb);border-radius:10px;padding:0 10px 0 23px;font:700 16px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tx);background:#fff;outline:none}
     .s-pg .mw input:focus{border-color:var(--p)}
-    .cu{display:flex;gap:6px;flex-wrap:wrap}
-    .chip-c{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid #d9d9e0;background:#fff;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tx);cursor:pointer}
-    .chip-c[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
-    .pg-fecha{height:44px;border:1.5px solid var(--pb);border-radius:10px;padding:0 10px;font:16px "Plus Jakarta Sans",system-ui,sans-serif;background:#fff;color:var(--tx);width:100%}
     .pg-res{background:#fff;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:13px}
     .pg-res .r{display:flex;justify-content:space-between;padding:2px 0}
     .pg-res .debe{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#fff4dc;color:#7a4d00;font-weight:700}.pg-res .debe b{font-size:19px}
     .pg-res .okp,.pg-res .malp,.pg-res .faltap{margin-top:6px;padding:8px 10px;border-radius:10px;background:#e7f6ec;color:#166534;font-weight:700}
     .pg-res .malp{background:#fdeaea;color:#b91c1c}.pg-res .faltap{background:#f4f4f6;color:var(--mu)}
-    .pg-dijo{display:grid;gap:4px;margin-top:8px;font-weight:600}.pg-dijo small{font-weight:400;color:var(--mu)}
     .s-pg [hidden]{display:none!important}
     .pg-dos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
     .pg-dos button{min-height:42px;border:1.5px dashed #9ccfc3;border-radius:10px;background:none;color:#1d6f61;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
@@ -391,24 +386,30 @@
   <!-- Pagos + Comentarios -->
   <div class="section s-pg">
     <div class="sec-tit">Pago</div>
-    <!-- Anticipo: lo que ya había dejado (cita, pedido o a mano) -->
-    <div class="pg" id="anticipo-section" hidden style="border-style:dashed;background:#f8fcfb">
-      <div style="display:flex;align-items:center;width:100%;">
-        <span style="font-size:13px;font-weight:700;" id="anticipo-tit">Anticipo</span>
-        <button class="btn-libre" id="anticipo-btn" onclick="toggleAnticipo()" style="margin:0 0 0 auto;">+ Anticipo</button>
-      </div>
-      <div id="anticipo-inputs" style="display:none;">
-        <div class="pg-r" style="margin-top:6px"><span>¿Cuánto dejó?</span><div class="mw"><span>$</span>
-          <input id="anticipo-monto" type="number" inputmode="decimal" value="100" min="0" step="10" aria-label="Monto del anticipo" oninput="onAnticipo(this.value)"></div></div>
-        <div id="anticipo-datos"></div>
-      </div>
-    </div>
     <div id="pagos"></div>
     <div class="pg-dos"><button type="button" id="b-abono" aria-pressed="false" onclick="tocarAbono()">Anotar abono</button><button type="button" id="b-despues" aria-pressed="false" onclick="tocarDespues()">Se entrega después</button></div>
     <div class="pg-res" id="pago-res" aria-live="polite"></div>
     <p class="pg-destino" id="pago-destino"></p>
     <div class="field"><label>Comentarios</label>
       <textarea id="comentarios" placeholder="Notas especiales..." onchange="saveField('comentarios',this.value)"></textarea>
+    </div>
+  </div>
+
+  <!-- Anticipo: igual que siempre (Luis, 21/12). De una cita o un pedido llega ya marcado -->
+  <div class="section s-pg" id="anticipo-section">
+    <div style="display:flex;align-items:center;width:100%;">
+      <span style="font-size:10px;font-weight:600;color:var(--p);text-transform:uppercase;letter-spacing:.8px;" id="anticipo-tit">Anticipo</span>
+      <button class="btn-libre" id="anticipo-btn" onclick="toggleAnticipo()" style="margin:0 0 0 auto;">+ Anticipo</button>
+    </div>
+    <div id="anticipo-inputs" style="display:none;margin-top:9px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;color:var(--mu);" id="anticipo-lbl">Monto recibido (Transferencia)</span>
+        <div class="mini-wrap" style="margin-left:auto;">
+          <span class="sym sym-l">$</span>
+          <input class="mini-in precio" id="anticipo-monto" type="number" inputmode="decimal" value="100" min="0" step="10" aria-label="Monto del anticipo" oninput="onAnticipo(this.value)" style="width:84px;">
+        </div>
+      </div>
+      <div id="anticipo-datos"></div>
     </div>
   </div>
 
@@ -1346,8 +1347,7 @@ function ajustarPagos(){
 }
 function renderPagos(){
   const tab=getTab(),el=document.getElementById('pagos');if(!tab||!el)return;
-  const n=tab.pagos.length,an=document.getElementById('anticipo-section');
-  if(an)an.hidden=!tab.anticipo_activo&&!(tab.anticipo_info&&tab.anticipo_info.id);   // el anticipo llega de la cita o el pedido
+  const n=tab.pagos.length;
   el.innerHTML=`<div class="pago-grid" role="group" aria-label="Forma de pago">${FORMAS_PAGO.map(f=>{const si=tab.pagos.some(p=>p.forma===f[0]);return `<button type="button" class="pago-btn ${si?'active':''}" aria-pressed="${si}" onclick="tocarForma('${f[0]}')">${f[1]}</button>`;}).join('')}</div>`
     +(tab.abono&&!n?'<p class="pg-tip">Elige arriba cómo pagó y pon cuánto dio. Si no dio nada, déjalo así.</p>'
       :tab.abono||n>1?tab.pagos.map((p,i)=>`<div class="pg-r"><span>${tab.abono&&n===1?'¿Cuánto dio?':p.forma}</span><div class="mw"><span>$</span><input id="pg-m-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${p.monto||''}" placeholder="0" aria-label="${tab.abono&&n===1?'Cuánto dio':'Monto en '+p.forma.toLowerCase()}" oninput="pagoMonto(${i},this.value)"></div></div>`).join(''):'');
@@ -1388,20 +1388,17 @@ function errorPagos(tab){
   if(debe<0)return `Los pagos suman $${fmtN(-debe)} de más`;
   if(debe>0&&!tab.abono)return `Faltan $${fmtN(debe)}. Si es un abono, toca "Anotar abono"`;
   if(tab.publico&&(debe>0||tab.entrega_despues))return 'Si queda debiendo o se entrega después, elige a la clienta (no Público general)';
-  if(tab.anticipo_activo&&tab.anticipo_info&&!tab.anticipo_info.id&&tab.anticipo_info.fecha>isoDias(0))return 'La fecha del anticipo no puede ser después de hoy';
   return '';
 }
 
 // ── ANTICIPO ────────────────────────────────────────────────────────
-// De cita o pedido: trae su forma y el día que llegó (así cuenta en Finanzas ese día, no hoy). A mano: se preguntan.
+// De cita o pedido: trae su forma y el día que llegó (así cuenta en Finanzas ese día, no hoy). A mano: solo el monto, por transferencia; cuenta el día de la nota como "aprox.".
 function renderAnticipo(){
   const tab=getTab(),el=document.getElementById('anticipo-datos'),i=tab.anticipo_info||(tab.anticipo_info={id:'',forma:'Transferencia',fecha:''});if(!el)return;
   document.getElementById('anticipo-tit').textContent=tab.anticipo_activo&&i.id?'Anticipo '+(i.de||''):'Anticipo';
-  el.innerHTML=i.id?`<p style="margin:6px 0 0;font-size:12.5px;color:var(--mu)">${esc([i.forma,i.fecha?'llegó el '+fechaCorta(i.fecha):''].filter(Boolean).join(' · '))}. Ya contó en Finanzas ese día.</p>`
-    :`<div class="pg-r"><span>¿Cómo?</span><div class="cu">${FORMAS_PAGO.map(f=>`<button type="button" class="chip-c" aria-pressed="${i.forma===f[0]}" onclick="anticipoForma('${f[0]}')">${f[1].slice(f[1].indexOf(' ')+1)}</button>`).join('')}</div></div>
-      <label class="pg-dijo" style="font-size:13px"><span>¿Qué día lo dejó? <small>(si no se acuerdan, déjalo vacío)</small></span><input class="pg-fecha" type="date" max="${isoDias(0)}" value="${esc(i.fecha||'')}" onchange="getTab().anticipo_info.fecha=this.value"></label>`;
+  document.getElementById('anticipo-lbl').textContent='Monto recibido ('+(i.forma||'Transferencia')+')';
+  el.innerHTML=i.id&&i.fecha?`<p style="margin:6px 0 0;font-size:12.5px;color:var(--mu)">Llegó el ${esc(fechaCorta(i.fecha))}. Ya contó en Finanzas ese día.</p>`:'';
 }
-function anticipoForma(f){getTab().anticipo_info.forma=f;renderAnticipo();}
 function toggleAnticipo(){
   const tab=getTab();tab.anticipo_activo=!tab.anticipo_activo;if(!tab.anticipo_activo)tab.anticipo_monto=(tab.anticipo_info&&tab.anticipo_info.monto)||100;
   const ai=document.getElementById('anticipo-inputs'),ab=document.getElementById('anticipo-btn'),am=document.getElementById('anticipo-monto');

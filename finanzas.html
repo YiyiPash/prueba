@@ -232,9 +232,9 @@ function pintar(){
   $('tTotal').textContent=dinero(t.total);$('tNotas').textContent=t.notas;$('tTicket').textContent=dinero(Math.round(t.ticket));
   // Lo que no es dinero de ese día, aparte
   const ap=[];
-  if(t.anticipos_recibidos)ap.push(['De lo que entró, son anticipos de citas y pedidos',dinero(t.anticipos_recibidos)]);
+  if(t.anticipos_recibidos)ap.push(['De lo que entró, son anticipos',dinero(t.anticipos_recibidos)]);
   if(t.de_otros_dias)ap.push(['De lo que entró, son pagos de notas de otro día',dinero(t.de_otros_dias)]);
-  if(t.anticipo)ap.push(['Anticipos usados en estas notas (contaron el día que llegaron)',dinero(t.anticipo)]);
+  if(t.anticipo)ap.push(['Anticipos usados en estas notas (cuentan el día que llegaron, si se sabe)',dinero(t.anticipo)]);
   if(t.por_cobrar)ap.push(['Lo que se debe de las notas de este periodo',dinero(t.por_cobrar)]);
   if(d.debe_todo&&Math.abs(d.debe_todo-t.por_cobrar)>0.5)ap.push(['Lo que se debe en total, de todas las fechas',dinero(d.debe_todo)]);
   if(t.puntos)ap.push(['Pagado con puntos del Pink Club (no es dinero)',t.puntos+' puntos']);
