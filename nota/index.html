@@ -129,10 +129,8 @@
     .chip-c[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
     .pg-otro{margin-top:8px;display:grid;gap:8px}
     .pg-fecha{height:44px;border:1.5px solid var(--pb);border-radius:10px;padding:0 10px;font:16px "Plus Jakarta Sans",system-ui,sans-serif;background:#fff;color:var(--tx);width:100%}
-    .chk2,.chk-e{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer}
-    .chk2 input,.chk-e input{width:22px;height:22px;flex:none;accent-color:var(--p);margin:0}
-    .chk-e{background:#fff;border:1.5px solid #cfe9e2;border-radius:12px;padding:10px;margin:8px 0 0}
-    .chk-e b{display:block;font-size:14px}.chk-e small{display:block;color:var(--mu);font-size:12px}
+    .chk2{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer}
+    .chk2 input{width:22px;height:22px;flex:none;accent-color:var(--p);margin:0}
     .pg-acc{display:flex;gap:8px;flex-wrap:wrap}.pg-acc .btn-libre,.pg-sin .btn-libre{min-height:40px;font-size:12.5px;color:#1d6f61;border-color:#b9ded4}
     .pg-sin{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1.5px dashed #b9ded4;border-radius:12px;padding:10px;font-weight:700;color:var(--mu);font-size:13px}
     .pg-res{background:#fff;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:13px}
@@ -141,7 +139,10 @@
     .pg-res .okp,.pg-res .malp,.pg-res .faltap{margin-top:6px;padding:8px 10px;border-radius:10px;background:#e7f6ec;color:#166534;font-weight:700}
     .pg-res .malp{background:#fdeaea;color:#b91c1c}.pg-res .faltap{background:#f4f4f6;color:var(--mu)}
     .pg-dijo{display:grid;gap:4px;margin-top:8px;font-weight:600}.pg-dijo small{font-weight:400;color:var(--mu)}
-    .pg-destino{margin:9px 0 12px;font-size:13px;font-weight:600;color:#1d6f61}
+    .s-pg [hidden]{display:none!important}
+    .pg-mas{min-height:40px;padding:0 2px;border:0;background:none;color:#1d6f61;font:600 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;text-align:left}
+    .pg-que{border:1.5px dashed #b9ded4;border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:8px;font-size:13px;font-weight:600}
+    .pg-destino{margin:6px 0 10px;font-size:13px;font-weight:600;color:#1d6f61}
     /* fin pagos */
     textarea{width:100%;border:1.5px solid var(--pb);border-radius:8px;padding:8px 10px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:12px;color:var(--tx);resize:none;outline:none;min-height:56px;transition:border-color .15s;}
     textarea:focus{border-color:var(--p);}
@@ -396,7 +397,7 @@
   <div class="section s-pg">
     <div class="sec-tit">Pago</div>
     <!-- Anticipo: lo que ya había dejado (cita, pedido o a mano) -->
-    <div class="pg" id="anticipo-section" style="border-style:dashed;background:#f8fcfb">
+    <div class="pg" id="anticipo-section" hidden style="border-style:dashed;background:#f8fcfb">
       <div style="display:flex;align-items:center;width:100%;">
         <span style="font-size:13px;font-weight:700;" id="anticipo-tit">Anticipo</span>
         <button class="btn-libre" id="anticipo-btn" onclick="toggleAnticipo()" style="margin:0 0 0 auto;">+ Anticipo</button>
@@ -408,8 +409,8 @@
       </div>
     </div>
     <div id="pagos"></div>
+    <div id="pago-mas"></div>
     <div class="pg-res" id="pago-res" aria-live="polite"></div>
-    <label class="chk-e"><input type="checkbox" id="entrega-despues" onchange="onEntregaDespues(this.checked)"><span><b>Se entrega después</b><small>Ya está cobrada o apartada y se la lleva otro día.</small></span></label>
     <p class="pg-destino" id="pago-destino"></p>
     <div class="field"><label>Comentarios</label>
       <textarea id="comentarios" placeholder="Notas especiales..." onchange="saveField('comentarios',this.value)"></textarea>
@@ -507,7 +508,7 @@ function crearTab(){
   const tab={
     id:_nextTabId++,label:`Nota ${_nextTabId-1}`,items:[],
     pagos:[pagoNuevo()],                      // [{forma,monto,tocado,cuando,fecha,aprox}]; [] = todavía no paga (21/12)
-    entrega_despues:false,dijo_paga:'',
+    entrega_despues:false,dijo_paga:'',pago_mas:false,ver_fecha:false,   // pago_mas: abierto "Abono, otro día…"
     anticipo_activo:false,anticipo_monto:100,anticipo_info:null,
     emails_nota:[],emails_manual:[],manual_mismo:true,
     elaboro:{id:localStorage.getItem('ypp_elaboro_id')||'',alias:localStorage.getItem('ypp_elaboro_alias')||''},
@@ -1356,33 +1357,63 @@ function renderPagos(){
   const tab=getTab(),el=document.getElementById('pagos');if(!tab||!el)return;
   const n=tab.pagos.length,op=opcionesCuando(tab);
   tab.pagos.forEach(p=>{if(p.cuando!=='otro'&&!op.some(o=>o[0]===p.cuando))p.cuando='def';});
+  const q=quePaso(tab),verMonto=n>1||q.abono,verFecha=q.fecha;
   el.innerHTML=tab.pagos.map((p,i)=>`<div class="pg"><div class="pg-h"><b>${n>1?'Pago '+(i+1):'¿Cómo pagó?'}</b>${n>1?`<button type="button" class="pg-x" onclick="quitarPago(${i})" aria-label="Quitar pago ${i+1}">×</button>`:''}</div>
     <div class="pago-grid">${FORMAS_PAGO.map(f=>`<button type="button" class="pago-btn ${p.forma===f[0]?'active':''}" aria-pressed="${p.forma===f[0]}" onclick="pagoForma(${i},'${f[0]}')">${f[1]}</button>`).join('')}</div>
-    <div class="pg-r"><span>Monto</span><div class="mw"><span>$</span><input id="pg-m-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${p.monto||''}" placeholder="0" aria-label="Monto del pago ${i+1}" oninput="pagoMonto(${i},this.value)" onchange="pagoMontoListo(${i},this.value)"></div></div>
-    <div class="pg-r"><span>¿Cuándo pagó?</span><div class="cu">${op.map(o=>`<button type="button" class="chip-c" aria-pressed="${p.cuando===o[0]}" onclick="pagoCuando(${i},'${o[0]}')">${esc(o[1])}</button>`).join('')}</div></div>
+    ${verMonto?`<div class="pg-r"><span>${n>1?'Monto':'¿Cuánto dio?'}</span><div class="mw"><span>$</span><input id="pg-m-${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${p.monto||''}" placeholder="0" aria-label="Monto del pago ${i+1}" oninput="pagoMonto(${i},this.value)" onchange="pagoMontoListo(${i},this.value)"></div></div>`:''}
+    ${verFecha?`<div class="pg-r"><span>¿Cuándo pagó?</span><div class="cu">${op.map(o=>`<button type="button" class="chip-c" aria-pressed="${p.cuando===o[0]}" onclick="pagoCuando(${i},'${o[0]}')">${esc(o[1])}</button>`).join('')}</div></div>`:''}
     ${p.cuando==='otro'?`<div class="pg-otro"><input class="pg-fecha" type="date" max="${isoDias(0)}" value="${esc(p.fecha)}" aria-label="Fecha del pago" onchange="pagoFecha(${i},this.value)"><label class="chk2"><input type="checkbox" ${p.aprox?'checked':''} onchange="pagoAprox(${i},this.checked)"> Más o menos (no recuerdan el día exacto)</label></div>`:''}</div>`).join('')
-    +(n?`<div class="pg-acc"><button type="button" class="btn-libre" onclick="otroPago()">＋ Otro pago</button><button type="button" class="btn-libre" onclick="sinPago()">Todavía no paga</button></div>`
-       :`<div class="pg-sin"><span>Sin pago todavía</span><button type="button" class="btn-libre" onclick="otroPago()">＋ Agregar pago</button></div>`);
-  const en=document.getElementById('entrega-despues');if(en)en.checked=!!tab.entrega_despues;
+    +(n?(n>1?`<div class="pg-acc"><button type="button" class="btn-libre" onclick="otroPago()">＋ Otro pago</button></div>`:''):'<div class="pg-sin"><span>Todavía no paga</span></div>');
+  renderPagoMas(tab);
   ajustarPagos();
+}
+// Lo normal (paga completo y se lo lleva) es un toque. Lo demás se abre con un botón chiquito (Luis, 21/12)
+const quePaso=tab=>({abono:tab.pagos.length===1&&tab.pagos[0].tocado,fecha:tab.pagos.length>0&&(!!tab.ver_fecha||tab.pagos.some(p=>p.cuando!=='def')),dos:tab.pagos.length>1,nada:!tab.pagos.length,despues:!!tab.entrega_despues,anticipo:!!tab.anticipo_activo});
+function renderPagoMas(tab){
+  const el=document.getElementById('pago-mas'),an=document.getElementById('anticipo-section'),q=quePaso(tab);
+  if(an)an.hidden=!tab.anticipo_activo;
+  if(!el)return;
+  const alguno=q.abono||q.fecha||q.dos||q.nada||q.despues;
+  const OPS=[['abono','Anotar abono'],['fecha','Pagó otro día'],['dos','Pagó de dos formas'],['nada','Todavía no paga'],['despues','Se entrega después'],['anticipo','Ya había dejado anticipo']].filter(o=>o[0]!=='anticipo'||!q.anticipo);
+  const b=o=>`<button type="button" class="chip-c" aria-pressed="${q[o[0]]}" onclick="tocarQue('${o[0]}')">${o[1]}${q[o[0]]?' ×':''}</button>`;
+  el.innerHTML=tab.pago_mas?`<div class="pg-que"><span>Toca lo que pasó:</span><div class="cu">${OPS.map(b).join('')}</div><button type="button" class="pg-mas" onclick="abrirPagoMas(false)">Cerrar</button></div>`
+    :alguno?`<div class="cu" style="align-items:center">${OPS.filter(o=>q[o[0]]).map(b).join('')}<button type="button" class="pg-mas" onclick="abrirPagoMas(true)">＋ Más opciones</button></div>`
+    :'<button type="button" class="pg-mas" aria-expanded="false" onclick="abrirPagoMas(true)">＋ Abono, otro día o entrega después</button>';
+}
+function abrirPagoMas(v){getTab().pago_mas=v;renderPagos();}
+// Cada opción se prende y se apaga; al apagarla, todo vuelve a "pagado completo hoy"
+function tocarQue(k){
+  const t=getTab(),q=quePaso(t);t.pago_mas=false;   // al elegir, el recuadro se cierra y queda marcada la opción
+  if(k==='despues')t.entrega_despues=!q.despues;
+  else if(k==='anticipo')toggleAnticipo();
+  else if(k==='nada'){t.pagos=q.nada?[pagoNuevo()]:[];t.ver_fecha=false;}
+  else{
+    if(q.nada)t.pagos=[pagoNuevo()];
+    if(k==='abono'){const p=t.pagos[0];t.pagos=[p];p.tocado=!q.abono;p.monto=0;}
+    if(k==='dos'){if(q.dos){t.pagos=[t.pagos[0]];t.pagos[0].tocado=false;}else t.pagos.push(pagoNuevo());}
+    if(k==='fecha'){t.ver_fecha=!q.fecha;t.pagos.forEach(p=>{p.cuando=q.fecha?'def':'otro';p.aprox=false;if(q.fecha)p.fecha='';});}
+  }
+  renderPagos();
+  const foco=k==='abono'&&!q.abono?'pg-m-0':'';if(foco&&document.getElementById(foco))document.getElementById(foco).focus();
 }
 function pagoForma(i,f){getTab().pagos[i].forma=f;renderPagos();}
 function pagoCuando(i,c){getTab().pagos[i].cuando=c;renderPagos();}
 function pagoFecha(i,v){getTab().pagos[i].fecha=v;}
 function pagoAprox(i,v){getTab().pagos[i].aprox=v;}
 function pagoMonto(i,v){const p=getTab().pagos[i];p.monto=parseFloat(v)||0;p.tocado=true;ajustarPagos();}
-function pagoMontoListo(i,v){if(String(v).trim()!=='')return;getTab().pagos[i].tocado=false;renderPagos();}   // si lo borra, se vuelve a llenar solo
+function pagoMontoListo(i,v){const t=getTab();if(String(v).trim()!==''||t.pagos.length<2)return;t.pagos[i].tocado=false;renderPagos();}   // con varios pagos, si lo borra se vuelve a llenar solo
 function otroPago(){getTab().pagos.push(pagoNuevo());renderPagos();}
 function quitarPago(i){const t=getTab();t.pagos.splice(i,1);if(t.pagos.length===1)t.pagos[0].tocado=false;renderPagos();}
-function sinPago(){getTab().pagos=[];renderPagos();}
-function onEntregaDespues(v){getTab().entrega_despues=v;renderResumenPago();}
 function onDijo(v){getTab().dijo_paga=v;}
 const debeNota=tab=>{const d=r2(calcSaldo()-sumaPagos(tab));return Math.abs(d)<0.5?0:d;};
 function renderResumenPago(){
   const tab=getTab(),el=document.getElementById('pago-res'),de=document.getElementById('pago-destino');if(!el||!tab)return;
   const total=calcTotal(),debe=debeNota(tab),falta=tab.pagos.some(p=>p.monto>0&&!p.forma),ant=tab.anticipo_activo?(tab.anticipo_monto||0):0;
-  el.hidden=!tab.items.length;
-  el.innerHTML=`<div class="r"><span>Total</span><b>$${fmtN(total)}</b></div><div class="r"><span>Pagado${ant?' (con anticipo)':''}</span><b>$${fmtN(r2(sumaPagos(tab)+Math.min(ant,total)))}</b></div>`
+  const q=quePaso(tab),simple=!q.abono&&!q.dos&&!q.nada&&!ant&&debe===0;
+  el.hidden=!tab.items.length||(simple&&falta);
+  el.style.padding=simple?'0':'';
+  if(simple)el.innerHTML='<div class="okp" style="margin:0">✔ Pagado completo</div>';
+  else el.innerHTML=`<div class="r"><span>Total</span><b>$${fmtN(total)}</b></div><div class="r"><span>Pagado${ant?' (con anticipo)':''}</span><b>$${fmtN(r2(sumaPagos(tab)+Math.min(ant,total)))}</b></div>`
     +(debe>0?`<div class="debe"><span>Queda debiendo</span><b>$${fmtN(debe)}</b></div><label class="pg-dijo"><span>Dijo que paga el… <small>(opcional)</small></span><input class="pg-fecha" type="date" id="dijo-paga" min="${isoDias(0)}" value="${esc(tab.dijo_paga||'')}" onchange="onDijo(this.value)"></label>`
       :debe<0?`<div class="malp">⚠️ Los pagos suman $${fmtN(-debe)} de más</div>`:falta?'<div class="faltap">Elige cómo pagó</div>':'<div class="okp">✔ Pagado completo</div>');
   de.textContent=!tab.items.length||debe<0?'':tab.entrega_despues?'→ Al registrarla sale en Por entregar'+(debe>0?', y avisa que faltan $'+fmtN(debe):'')+'.'
@@ -1393,8 +1424,9 @@ function getPagosPayload(){
   return L.length?L:tab.pagos.filter(p=>p.forma).slice(0,1).map(p=>({tipo:p.forma,monto:0}));   // nota de $0
 }
 function errorPagos(tab){
+  if(quePaso(tab).abono&&!tab.pagos[0].monto&&calcSaldo()>0)return 'Escribe cuánto dio (o toca "Todavía no paga")';
   if(tab.pagos.some(p=>p.monto<0))return 'Revisa el monto de los pagos';
-  if(tab.pagos.some(p=>p.monto>0&&!p.forma))return 'Elige cómo pagó: efectivo, transferencia o tarjeta (o toca "Todavía no paga")';
+  if(tab.pagos.some(p=>p.monto>0&&!p.forma))return 'Elige cómo pagó: efectivo, transferencia o tarjeta. Si no ha pagado, abre "Abono, otro día o entrega después"';
   if(tab.pagos.some(p=>p.monto>0&&p.cuando==='otro'&&!p.fecha))return 'Pon la fecha del pago, aunque sea aproximada';
   if(tab.pagos.some(p=>p.monto>0&&fechaPago(tab,p)>isoDias(0)))return 'La fecha de un pago no puede ser después de hoy';
   const debe=debeNota(tab);
@@ -1418,7 +1450,7 @@ function toggleAnticipo(){
   const tab=getTab();tab.anticipo_activo=!tab.anticipo_activo;if(!tab.anticipo_activo)tab.anticipo_monto=100;
   const ai=document.getElementById('anticipo-inputs'),ab=document.getElementById('anticipo-btn'),am=document.getElementById('anticipo-monto');
   ai.style.display=tab.anticipo_activo?'block':'none';ab.textContent=tab.anticipo_activo?'× Quitar anticipo':'+ Anticipo';
-  if(am)am.value=tab.anticipo_monto;renderAnticipo();updateTotal();
+  if(am)am.value=tab.anticipo_monto;renderAnticipo();renderPagos();updateTotal();
 }
 function onAnticipo(val){const tab=getTab();tab.anticipo_monto=parseFloat(val)||0;updateTotal();}
 
