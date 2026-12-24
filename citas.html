@@ -202,7 +202,6 @@ button.slot.bloque{cursor:pointer}
 
   <section id="vHorarios" hidden class="app" style="gap:10px">
     <p class="mu" id="horAyuda"></p>
-    <div class="hor" id="comGen" hidden></div>
     <div class="lista" id="hor"></div>
     <button class="btn sec" type="button" id="bCopiarSem">Copiar los horarios de la semana pasada</button>
   </section>
@@ -255,12 +254,10 @@ button.slot.bloque{cursor:pointer}
       <label class="l" for="bHasta">A<input id="bHasta" type="time" step="300"></label>
     </div>
     <div class="chips"><button class="op" type="button" data-mover="-30">← 30 min antes</button><button class="op" type="button" data-mover="30">30 min después →</button></div>
-    <p class="mu" id="bInfo" hidden></p>
-    <label class="l" for="bNota" id="bNotaCaja">¿Qué es?<input id="bNota" maxlength="60" placeholder="Comida, curso, salida…" autocomplete="off"></label>
+    <label class="l" for="bNota">¿Qué es?<input id="bNota" maxlength="60" placeholder="Comida, curso, salida…" autocomplete="off"></label>
     <p class="mu" id="bAviso" hidden style="color:var(--warn)"></p>
     <p class="err" id="bErr" hidden></p>
     <div class="btns"><button class="btn sec" type="button" id="bCerrar">Cerrar</button><button class="btn azul" type="submit" id="bGuardar">Guardar</button></div>
-    <button class="btn sec" type="button" id="bVolver" hidden></button>
     <button class="btn baja" type="button" id="bQuitar" hidden>Quitar este bloque</button>
   </form>
 </div>
@@ -517,16 +514,13 @@ function pintarHorarios(){
   const p=D.puede.horarios;
   $('horAyuda').textContent=p?'Aquí dices qué días atiendes y de qué hora a qué hora. Con eso la agenda arma los espacios de 30 minutos y el equipo ve qué está libre. Se guarda solo al cambiar.':'Los horarios de '+D.artista.alias+' los cambian ella y los dueños. Aquí solo se consultan.';
   $('bCopiarSem').hidden=!p;
-  const g=D.comida;
-  $('comGen').hidden=!g&&!D.puede.comida;
-  $('comGen').innerHTML=`<b style="color:var(--c)">🍽️ Comida general</b><div class="r"><span>${g?'De '+ver(g.desde)+' a '+ver(g.hasta)+' · igual para todas':'Todavía no hay una hora de comida igual para todas.'}</span>${D.puede.comida?`<button class="op" type="button" data-comgen>${g?'Cambiar':'Poner'}</button>`:''}</div>${g?'<p class="mu">Sale sola en cada día abierto. Si un día es diferente, toca la comida de ese día: el cambio es solo de esa artista.</p>':''}`;
   $('hor').innerHTML=D.dias.map(x=>{
     const f=x.fecha,a=x.atiende;
     if(!a)return `<div class="hor"><b style="color:var(--c)">${largo(f)}</b><div class="r"><span class="chip c-gris">No atiende</span>${p?`<button class="op" type="button" data-abrir="${f}">Abrir este día</button>`:''}</div></div>`;
     return `<div class="hor" data-f="${f}"><b style="color:var(--c)">${largo(f)}</b>
       <div class="r">${p?`De <input type="time" step="1800" value="${a.desde}" data-h="desde" aria-label="Desde"> a <input type="time" step="1800" value="${a.hasta}" data-h="hasta" aria-label="Hasta"> <select data-h="lugar" aria-label="Lugar">${opcionesLugar(a.lugar)}</select>`:`De ${ver(a.desde)} a ${ver(a.hasta)}${a.lugar?' · '+esc(a.lugar):''}`}</div>
       <div class="r">${x.bloqueos.map(b=>p?`<button class="op x" type="button" data-bloq-id="${esc(b.id)}" aria-label="Cambiar ${esc(b.nota||'bloque')}">${esc(b.nota||'Ocupado')} ${ver(b.desde)}–${ver(b.hasta)} ✎</button>`:`<span class="chip c-gris">${esc(b.nota||'Ocupado')} ${ver(b.desde)}–${ver(b.hasta)}</span>`).join('')}
-        ${p&&x.comida==='sin'&&x.general?`<button class="op" type="button" data-comdia="${f}">+ Comida ${ver(x.general.desde)}–${ver(x.general.hasta)}</button>`:''}${p?`<button class="op" type="button" data-bloq="${f}">+ Bloquear tiempo</button><button class="link" type="button" data-cerrar="${f}">No atiende este día</button>`:''}</div>
+        ${p?`<button class="op" type="button" data-bloq="${f}">+ Bloquear tiempo</button><button class="link" type="button" data-cerrar="${f}">No atiende este día</button>`:''}</div>
       <div class="conf" data-bform="${f}" hidden></div>
     </div>`;
   }).join('');
@@ -657,7 +651,8 @@ function pintarCli(){
 function abrirForm(c,hora){
   // Desde "Todas" se elige con quién; empieza en la primera que atiende ese día
   const quien=c?c.artista:D.todas?(diaSel().agendas.find(a=>a.atiende)||D.artistas[0]).id:D.artista.id;
-  F={id:c?c.id:'',art:quien,cli:c&&c.id_clienta?{id:c.id_clienta,apodo:c.nombre,menor:c.menor}:null,dur:c?c.duracion:(D.duracion||30),estado:c?c.estado:'Confirmada'};
+  // `envio`: código único de este formulario; si el celular lo manda dos veces, el servidor no agenda otra cita
+  F={id:c?c.id:'',envio:Date.now().toString(36)+Math.random().toString(36).slice(2),art:quien,cli:c&&c.id_clienta?{id:c.id_clienta,apodo:c.nombre,menor:c.menor}:null,dur:c?c.duracion:(D.duracion||30),estado:c?c.estado:'Confirmada'};
   $('fTit').textContent=c?'Cambiar cita de '+c.nombre+deAgenda(F.art):'Nueva cita · '+aliasDe(F.art);
   $('fQuienCaja').hidden=!D.todas||!!c;pintarQuien();
   $('fErr').hidden=true;$('cliQ').value='';$('cliRes').innerHTML='';
@@ -702,7 +697,7 @@ $('form').addEventListener('submit',async e=>{
   const cita={fecha:$('fDia').value,hora,duracion:F.dur,artista:F.art,nombre:$('fNombre').value.trim(),id_clienta:F.cli?F.cli.id:'',servicio:$('fQue').value.trim(),
     anticipo:$('fAnt').value.trim(),forma_anticipo:$('fForma').value,menor:$('fMenor').checked,tutor:$('fTutor').value.trim(),estado:F.estado,lugar:$('fLugar').value};
   try{
-    const r=await api('consent_cit_guardar',{id:F.id,cita,desde:D.dias.some(x=>x.fecha===cita.fecha)?D.desde:cita.fecha,artista:D.artista.id},'Guardando la cita…');
+    const r=await api('consent_cit_guardar',{id:F.id,id_envio:F.envio,cita,desde:D.dias.some(x=>x.fecha===cita.fecha)?D.desde:cita.fecha,artista:D.artista.id},'Guardando la cita…');
     D=r;sel=cita.fecha;$('hForm').hidden=true;vista='dia';pintar();
     okMsg((r.sin_cambios?'Sin cambios.':(F.id?'Cita cambiada ✓ ':'Cita agendada ✓ ')+largo(cita.fecha)+' a las '+ver(hora)+deAgenda(F.art))+(r.choca&&r.choca.length?' · Ojo: '+r.choca.join(' · ')+'.':''));scrollTo(0,0);
   }catch(x){err(x.message);}
@@ -725,42 +720,25 @@ $('hor').addEventListener('click',e=>{
   if(t.dataset.cerrar){const f=t.dataset.cerrar,dia=D.dias.find(x=>x.fecha===f),n=dia.citas.filter(activa).length;
     const c=t.closest('.hor').querySelector('[data-bform]');c.hidden=false;c.innerHTML=`<b>¿${esc(D.artista.alias)} no atiende el ${largo(f)}?</b>${n?`<p class="mu">Ojo: ese día hay ${n} cita${n===1?'':'s'}. No se cancelan solas.</p>`:''}<div class="btns"><button class="btn sec" type="button" data-bno>No</button><button class="btn baja" type="button" data-cerrarsi="${f}">Sí, no atiende</button></div>`;return;}
   if(t.dataset.cerrarsi)return horario({accion:'no_atiende',fecha:t.dataset.cerrarsi},'Guardando…','Listo: ese día no atiende.');
-  if(t.dataset.comdia)return horario({accion:'comida_dia',fecha:t.dataset.comdia},'Guardando…','Comida puesta ✓ '+largo(t.dataset.comdia));
   if(t.dataset.bloq)return abrirBloque(t.dataset.bloq);
   const eb=t.closest('[data-bloq-id]');if(eb)return abrirBloque(null,eb.dataset.bloqId);
   if(t.hasAttribute('data-bno')){pintarHorarios();return;}
 });
 
-$('comGen').addEventListener('click',e=>{if(e.target.closest('[data-comgen]')){okMsg('');abrirComidaGeneral();}});
-
 // ── Bloquear tiempo / cambiar un bloque (comida…), desde el día o desde Horarios ──
 let B=null;
 function buscarBloque(id){for(const x of D.dias){const b=x.bloqueos.find(b=>b.id===id);if(b)return {b,f:x.fecha};}return null;}
-const esComida=n=>/\bcomida\b/i.test(n||'');
-// La comida general (de todas, desde hoy). La de un solo día se cambia tocándola en ese día.
-function abrirComidaGeneral(){
-  const g=D.comida;B={id:'',f:'',general:true};
-  $('bTit').textContent='Comida general';$('bDia').textContent='Igual para todas las agendas, desde hoy. Los días que ya tienen otra hora de comida se quedan como están.';
-  $('bDesde').value=g?g.desde:'14:00';$('bHasta').value=g?g.hasta:'15:00';$('bNota').value='Comida';
-  $('bNotaCaja').hidden=true;$('bInfo').hidden=$('bVolver').hidden=$('bAviso').hidden=$('bErr').hidden=true;
-  $('bQuitar').hidden=!g;$('bQuitar').textContent='Ya no poner comida general';
-  $('hBloq').hidden=false;$('bDesde').focus();
-}
 function abrirBloque(f,id){
   const e=id?buscarBloque(id):null;if(id&&!e)return;
   B={id:id||'',f:e?e.f:f};
-  const dia=D.dias.find(x=>x.fecha===B.f),ya=dia&&dia.bloqueos.some(b=>esComida(b.nota)),g=dia&&dia.general,com=!!e&&esComida(e.b.nota);
+  const dia=D.dias.find(x=>x.fecha===B.f),ya=dia&&dia.bloqueos.some(b=>/comida/i.test(b.nota||''));
   $('bTit').textContent=e?'Cambiar '+(e.b.nota||'bloque').toLowerCase():'Bloquear tiempo';
   $('bDia').textContent=largo(B.f)+' · '+D.artista.alias;
-  $('bDesde').value=e?e.b.desde:(ya?'':g?g.desde:'15:00');$('bHasta').value=e?e.b.hasta:(ya?'':g?g.hasta:'16:00');$('bNota').value=e?e.b.nota:(ya?'':'Comida');
-  $('bNotaCaja').hidden=false;$('bErr').hidden=true;
-  $('bQuitar').hidden=!e;$('bQuitar').textContent=com&&g?'Quitar la comida este día':'Quitar este bloque';
-  $('bInfo').hidden=!(com&&g);$('bInfo').textContent='El cambio es solo para este día y solo para '+D.artista.alias+'.';
-  $('bVolver').hidden=!(com&&g&&dia.comida==='propia');if(g)$('bVolver').textContent='Volver a la hora general ('+ver(g.desde)+' a '+ver(g.hasta)+')';
+  $('bDesde').value=e?e.b.desde:(ya?'':'15:00');$('bHasta').value=e?e.b.hasta:(ya?'':'16:00');$('bNota').value=e?e.b.nota:(ya?'':'Comida');
+  $('bQuitar').hidden=!e;$('bErr').hidden=true;
   avisoBloque();$('hBloq').hidden=false;$('bDesde').focus();
 }
 function avisoBloque(){
-  if(B.general)return;   // las citas que queden encima se avisan al guardar
   const dia=D.dias.find(x=>x.fecha===B.f),i=aMin($('bDesde').value),f=aMin($('bHasta').value);
   const c=dia&&!isNaN(i)&&!isNaN(f)&&f>i?dia.citas.filter(c=>activa(c)&&c.estado!=='Atendida'&&aMin(c.hora)<f&&fin(c)>i):[];
   $('bAviso').textContent=c.length?'En ese rato hay cita: '+c.map(c=>c.nombre+' ('+ver(c.hora)+'–'+ver(aHora(fin(c)))+')').join(', ')+'. La cita no se mueve sola.':'';
@@ -772,18 +750,15 @@ $('fBloq').addEventListener('click',e=>{const m=e.target.closest('[data-mover]')
   ['bDesde','bHasta'].forEach(k=>{const v=aMin($(k).value);if(!isNaN(v))$(k).value=aHora(Math.min(Math.max(v+n,0),23*60+55));});avisoBloque();});
 $('bCerrar').onclick=cerrarBloque;
 $('hBloq').addEventListener('click',e=>{if(e.target.id==='hBloq')cerrarBloque();});
-const cruceComida=L=>!L||!L.length?'':' · Ojo: '+(L.length===1?'queda una cita encima':'quedan '+L.length+' citas encima')+' de la comida: '+L.slice(0,4).map(c=>c.nombre+' ('+corto(c.fecha)+' '+ver(c.hora)+', '+c.alias+')').join(', ')+(L.length>4?'…':'')+'. No se mueven solas.';
 async function guardarBloque(datos,aviso){
-  try{D=await api('consent_cit_horario',Object.assign({artista:D.artista.id,semana:D.desde},datos),'Guardando…');cerrarBloque();pintar();okMsg(aviso+cruceComida(D.cruzan));}
+  try{D=await api('consent_cit_horario',Object.assign({artista:D.artista.id,semana:D.desde},datos),'Guardando…');cerrarBloque();pintar();okMsg(aviso);}
   catch(x){$('bErr').textContent=msg(x.message);$('bErr').hidden=false;}
 }
 $('fBloq').addEventListener('submit',e=>{e.preventDefault();$('bErr').hidden=true;
   const d=$('bDesde').value,h=$('bHasta').value,n=$('bNota').value.trim();
   if(!d||!h||aMin(h)<=aMin(d)){$('bErr').textContent='Revisa las horas: la final debe ser después de la inicial.';$('bErr').hidden=false;return;}
-  if(B.general)return guardarBloque({accion:'comida_general',desde:d,hasta:h},'Comida general ✓ de '+ver(d)+' a '+ver(h)+' para todas');
   guardarBloque({accion:'bloqueo',id:B.id,fecha:B.f,desde:d,hasta:h,nota:n||'Ocupado'},(B.id?'Cambiado ✓ ':'Bloqueado ✓ ')+(n||'Ocupado')+' de '+ver(d)+' a '+ver(h));});
-$('bQuitar').onclick=()=>B.general?guardarBloque({accion:'comida_general',quitar:true},'Listo: ya no hay comida general. Los días con su propia comida se quedan igual.'):guardarBloque({accion:'quitar',id:B.id,fecha:B.f},'Quitado ✓ '+largo(B.f));
-$('bVolver').onclick=()=>guardarBloque({accion:'comida_dia',fecha:B.f},'Listo: ese día come a la hora general ✓');
+$('bQuitar').onclick=()=>guardarBloque({accion:'quitar',id:B.id},'Bloque quitado ✓');
 $('bCopiarSem').onclick=async()=>{const r=await horario({accion:'copiar_semana'},'Copiando…');if(r)okMsg(r.copiados?'Se copiaron '+r.copiados+' día'+(r.copiados===1?'':'s')+' de la semana pasada ✓':'No había nada que copiar: estos días ya tienen horario o la semana pasada no tenía.');};
 
 // ── Navegación ──
